@@ -641,8 +641,6 @@ class C64Wrapper {
     emu->set(OPT_AUD_VOL_L, 100); 
     emu->set(OPT_AUD_VOL_R, 100);
     
-    emu->set(OPT_DRV_AUTO_CONFIG,DRIVE8,1);
-    emu->set(OPT_DRV_AUTO_CONFIG,DRIVE9,1);
 
     //SID1 Volumne
 /*    c64->configure(OPT_AUDVOL, 1, 100);

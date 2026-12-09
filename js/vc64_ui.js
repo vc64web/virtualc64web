@@ -237,9 +237,13 @@ function get_parameter_link()
                 }
                 else
                 { // it must be a setting
-                    if(token.match(/openROMS=true/i))
+                    if(token.match(/openROMS=(true|mega65)$/i))
                     {
                         call_param_openROMS=true;
+                    }
+                    else if(token.match(/openROMS=pascual$/i))
+                    {
+                        call_param_openROMS="pascual";
                     }
                     else if(token.match(/2ndSID=.*/i))
                     {
@@ -447,9 +451,9 @@ function message_handler_queue_worker(msg, data1, data2)
             if(load_roms(true) == false)
             {
                 get_parameter_link(); //just make sure the parameters are set
-                if(call_param_openROMS==true)
+                if(call_param_openROMS)
                 {
-                    await fetchOpenROMS();        
+                    await fetchOpenROMS(open_roms_choice());
                 }
                 else if(call_param_dialog_on_missing_roms != false)
                 {
@@ -537,37 +541,80 @@ function message_handler_queue_worker(msg, data1, data2)
     else if(msg == "MSG_CPU_JAMMED")
     {
         alert("The 6502 CPU has got jammed, e.g. because it executed an illegal opcode. The emulator will now do a hard reset.");   
-        _wasm_hard_reset();
-        _wasm_run();
+        Module._wasm_hard_reset();
+        //the core has halted the emulator, restart it (the UI still shows it as running)
+        if(!is_running())
+        {
+            app.button_run_click();
+        }
+        else
+        {
+            try{wasm_run();} catch(e) {}
+        }
     }
 }
 rs232_message = "";
 //rs232_message=[];
 
-async function fetchOpenROMS(){
-    installer = async response => {
-        try{
-            var arrayBuffer = await response.arrayBuffer();
-            var byteArray = new Uint8Array(arrayBuffer);
-            var rom_url_path = response.url.split('/');
-            var rom_name = rom_url_path[rom_url_path.length-1];
+//romset requested by the openROMS call parameter (true or "mega65" => MEGA65 Open ROMs, "pascual" => Pascual's ROMs)
+function open_roms_choice(){
+    return String(call_param_openROMS).toLowerCase()=="pascual" ? "pascual":"mega65";
+}
 
-            var romtype = wasm_loadfile(rom_name, byteArray, byteArray.byteLength);
+async function fetchOpenROMS(romset='mega65'){
+    let rom_urls = romset=='pascual' ?
+    [
+        "https://raw.githubusercontent.com/Pascual-Candel-Palazon/Pascuals-BASIC/main/bin/basic_c64.bin",
+        "https://raw.githubusercontent.com/Pascual-Candel-Palazon/Pascuals-BASIC/main/bin/kernal_c64.bin",
+        "https://raw.githubusercontent.com/Pascual-Candel-Palazon/Pascuals-BASIC/main/bin/chargen.bin",
+        "https://raw.githubusercontent.com/Pascual-Candel-Palazon/Pascual_DOS-1541/main/dos.bin"
+    ]:
+    [
+        "https://mega65.github.io/open-roms/bin/basic_generic.rom",
+        "https://mega65.github.io/open-roms/bin/kernal_generic.rom",
+//        "https://mega65.github.io/open-roms/bin/chargen_openroms.rom",
+        "https://mega65.github.io/open-roms/bin/chargen_pxlfont_2.3.rom"
+    ];
+
+    //first download all roms ...
+    let roms = await Promise.all(rom_urls.map(async url => {
+        try{
+            let response = await fetch(url);
+            if(!response.ok) throw new Error(response.status);
+            return { name: url.split('/').pop(), bytes: new Uint8Array(await response.arrayBuffer()) };
+        } catch(e) {
+            console.log("could not fetch system rom file "+url);
+            return null;
+        }
+    }));
+
+    //... then install them all at once, so that no emulated frame runs a mix of
+    //old and new roms in between (which would jam the CPU)
+    let installed=false;
+    for(let rom of roms)
+    {
+        if(rom == null) continue;
+        try{
+            var romtype = wasm_loadfile(rom.name, rom.bytes, rom.bytes.byteLength);
             if(romtype != "")
             {
-                local_storage_set(romtype+".bin", ToBase64(byteArray));
-                load_roms(false);
+                local_storage_set(romtype+".bin", ToBase64(rom.bytes));
+                installed=true;
             }
         } catch {
-            console.log ("could not install system rom file");
-        }  
+            console.log ("could not install system rom file "+rom.name);
+        }
     }
-    
-    fetch("https://mega65.github.io/open-roms/bin/basic_generic.rom").then( installer );
-    fetch("https://mega65.github.io/open-roms/bin/kernal_generic.rom").then( installer );
-//    fetch("https://mega65.github.io/open-roms/bin/chargen_openroms.rom").then( installer );
-    fetch("https://mega65.github.io/open-roms/bin/chargen_pxlfont_2.3.rom").then( installer );
 
+    if(installed)
+    {
+        //the CPU still executes code of the old roms, restart it with the new ones
+        if(required_roms_loaded)
+        {
+            Module._wasm_hard_reset();
+        }
+        load_roms(false);
+    }
 }
 
 
@@ -618,8 +665,11 @@ function load_roms(install_to_core){
         }
         else
         {
-            $("#rom_basic").attr("src", JSON.parse(wasm_rom_info()).basic.startsWith("M.E.G.A") ?
-            "img/rom_mega65.png":"img/rom.png");
+            let basic_title =JSON.parse(wasm_rom_info()).basic;
+            $("#rom_basic").attr("src",
+            basic_title.startsWith("M.E.G.A") ? "img/rom_mega65.png":
+            basic_title.startsWith("Pascual") ? "img/rom_patched.png":
+            "img/rom.png");
         
             $("#button_delete_basic").show();
         }
@@ -636,6 +686,7 @@ function load_roms(install_to_core){
             $("#rom_kernal").attr("src", 
             kernal_title.startsWith("M.E.G.A") ? "img/rom_mega65.png":
             kernal_title.startsWith("Patched") ? "img/rom_patched.png":
+            kernal_title.startsWith("Pascual") ? "img/rom_patched.png":
             "img/rom.png");
             $("#button_delete_kernal").show();
         }
@@ -672,7 +723,9 @@ function load_roms(install_to_core){
         {
             let drive_rom =JSON.parse(wasm_rom_info()).drive_rom; 
             $("#rom_disk_drive").attr("src", 
-            drive_rom.startsWith("Patched") ? "img/rom_patched.png":"img/rom.png");
+            drive_rom.startsWith("Patched") ? "img/rom_patched.png":
+            drive_rom.startsWith("Pascual") ? "img/rom_patched.png":
+            "img/rom.png");
             $("#button_delete_disk_drive_rom").show();
         }
     } catch(e){}
@@ -2162,7 +2215,7 @@ function InitWrappers() {
         if(required_roms_loaded == false)
         {//if they are still missing ... we make the decision for the user and 
          //just load the open roms for him instead ...
-            await fetchOpenROMS();
+            await fetchOpenROMS(open_roms_choice());
         }
         load_parameter_link();
     });
@@ -2482,6 +2535,27 @@ $('#choose_floppy_drive_count a').click(function ()
     add_click("button_settings", function() {
         $('#modal_settings').modal('show');        
     });
+
+    function show_settings_tab(tab){
+        let c64 = tab == 'c64';
+        $('#settings_c64').toggle(c64);
+        $('#settings_emulator').toggle(!c64);
+        $('#settings_tab_desc_c64').toggle(c64);
+        $('#settings_tab_desc_emulator').toggle(!c64);
+        $('#sel_settings_c64').toggleClass('active', c64);
+        $('#sel_settings_emulator').toggleClass('active', !c64);
+        save_setting('settings_tab', tab);
+    }
+    function select_settings_tab(e, tab){
+        e.preventDefault();
+        show_settings_tab(tab);
+        let body = document.querySelector('#modal_settings .modal-body');
+        if(body.getBoundingClientRect().top < 0)
+            body.scrollIntoView();
+    }
+    document.getElementById('sel_settings_c64').onclick = (e) => select_settings_tab(e, 'c64');
+    document.getElementById('sel_settings_emulator').onclick = (e) => select_settings_tab(e, 'emulator');
+    show_settings_tab(load_setting('settings_tab', 'c64'));
 
 //------ RetroShell console (modeled after vAmigaWeb / vAmigaNet, touch-enabled)
 // NOTE: the key codes below must match the RSKEY enum order of the VirtualC64
@@ -4098,9 +4172,10 @@ $('#choose_vic_rev a').click(function ()
    }, false);
 
 
-   document.getElementById('button_fetch_open_roms').addEventListener("click", function(e) {
-       fetchOpenROMS();
-   }, false);
+   $(`#button_fetch_open_roms > div`).click(function (event) 
+   {
+       fetchOpenROMS($(this).data('roms'));
+   });
 
    
    var bindROMUI = function (id_dropzone, id_delete, id_local_storage) 

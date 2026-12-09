@@ -33,6 +33,10 @@ void VIA6522::_didReset(bool hard)
     t1_latch_lo = 0x05; // Makes "drive/defaults.prg" happy
     t2_latch_lo = 0xAA;
     feed = (VIACountA0 | VIACountB0);
+
+    // With PCR = 0, CA2 and CB2 are inputs and read as high
+    ca2 = true;
+    cb2 = true;
 }
 
 void
@@ -1002,7 +1006,11 @@ u8
 VIA2::portAexternal() const
 {
     // TODO: Which value is returned in write mode?
-    return drive.readShiftreg & 0xFF;
+
+    // Return the last completed byte (as VICE and Denise do), even if input
+    // latching is disabled. Since then, 'byteReadyCounter + 1' (mod 8) more
+    // bits have been shifted into the 16-bit read shift register.
+    return u8(drive.readShiftreg >> ((drive.byteReadyCounter + 1) & 7));
 }
 
 u8

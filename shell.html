@@ -417,7 +417,43 @@
 
           </div>
           <div class="modal-footer">
-            <div class="justify-start"><button id="button_fetch_open_roms" type="button" class="btn btn-primary"><img src="img/mega.png"/> install open roms</button><a href="https://github.com/MEGA65/open-roms/tree/master/bin" target="_blank">&nbsp;learn more...</a></div>
+            <div class="justify-start">
+              <button class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                install free replacements
+              </button>
+
+<div id="button_fetch_open_roms" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+  <style>
+    .grid-container {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 25px;
+    }
+
+    .grid-container img {
+      justify-self: start;
+    }
+
+    .grid-container a {
+      justify-self: end;
+    }
+  </style>
+
+  <div class="dropdown-item" data-roms="mega65">
+    <div class="grid-container">
+      <span style="padding-right: 1.5em"><img src="img/mega.png"/> MEGA65 Open ROMs</span>
+      <a href="https://github.com/MEGA65/open-roms/tree/master/bin" target="_blank" onclick="event.stopPropagation()">learn more...</a>
+    </div>
+  </div>
+  <div class="dropdown-item" data-roms="pascual">
+    <div class="grid-container">
+      <span style="padding-right: 1.5em"><img style="width:1.8em" src="img/rom_patched.png"/> Pascual's BASIC, KERNAL + DOS 1541</span>
+      <a href="https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC" target="_blank" onclick="event.stopPropagation()">learn more...</a>
+    </div>
+  </div>
+</div>
+            </div>
 
             <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
           </div>
@@ -441,9 +477,21 @@
             </button>
           </div>
           <div class="modal-body">
-            <p>most settings are permanent and will be saved to your local browser storage</p>    
+            <p class="mb-2 pb-4">All settings are saved permanently in your local browser storage. Choose a tab below to switch between the settings of the virtual C64 machine and those of the emulator itself.</p>
+            <div id="settings_tabs">
+              <ul class="nav nav-tabs justify-content-center" role="tablist">
+                <li class="nav-item">
+                  <a class="nav-link active" id="sel_settings_c64" href="#" role="tab">C64</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" id="sel_settings_emulator" href="#" role="tab">Emulator</a>
+                </li>
+              </ul>
+              <div id="settings_tab_desc_c64" class="settings_tab_desc">configuration of the virtual C64 machine (system roms, drives, VIC-II, SID, memory expansion)</div>
+              <div id="settings_tab_desc_emulator" class="settings_tab_desc" style="display: none;">audio, display, input devices and behaviour of this emulator app</div>
+            </div>
 
-
+            <div id="settings_c64">
             <button id="button_rom_dialog" type="button" class="btn btn-primary mt-2 mb-3">C64 system roms ...</button>
 
             <div class="dropdown mr-1 mt-2">
@@ -461,6 +509,94 @@
               </div>
             </div>
             <div id="div_drives"style="font-size: smaller" class="ml-3 mt-1 help_text"></div>
+            <div class="container row justify-content-start mt-3">
+
+              <div class="dropdown mr-1 mb-1">
+                <button id="button_vic_rev" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  vic-II model
+                </button>
+                <div id="choose_vic_rev" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <a class="dropdown-item" href="#">PAL 50Hz 6569</a>
+                  <a class="dropdown-item" href="#">PAL 50Hz 6569 R3</a>
+                  <a class="dropdown-item" href="#">PAL 50Hz 8565</a>
+
+                  <a class="dropdown-item" href="#">NTSC 60Hz 6567 R56A</a>
+                  <a class="dropdown-item" href="#">NTSC 60Hz 6567</a>
+                  <a class="dropdown-item" href="#">NTSC 60Hz 8562</a>
+                </div>
+              </div>
+
+            </div>
+            <div class="container row justify-content-start mt-2">
+              <div class="dropdown mr-1 mt-1">
+                <button id="button_sid_model" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  sid model 6581
+                </button>
+                <div id="choose_sid_model" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <a class="dropdown-item" href="#">6581</a>
+                  <a class="dropdown-item" href="#">8580</a>
+                </div>
+              </div>
+              <div class="dropdown mr-1 mt-1">
+                <button id="button_2nd_sid" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  2nd sid disabled
+                </button>
+                <div id="choose_2nd_sid_addr" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <a class="dropdown-item" href="#">disabled</a>
+                  <a class="dropdown-item" href="#">enabled at $d420</a>
+                  <a class="dropdown-item" href="#">enabled at $d440</a>
+                  <a class="dropdown-item" href="#">enabled at $d460</a>
+                  <a class="dropdown-item" href="#">enabled at $d500</a>
+                </div>
+              </div>
+            </div>
+            <div class="container row justify-content-start mt-2">
+              <div class="dropdown mr-1 mt-1">
+                <button id="button_sid_engine" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  ReSID fast
+                </button>
+                <div id="choose_sid_engine" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <!--a class="dropdown-item" href="#">FastSID</a-->
+                  <a class="dropdown-item" href="#">ReSID fast</a>
+                  <a class="dropdown-item" href="#">ReSID interpolate</a>
+                  <a class="dropdown-item" href="#">ReSID resample</a>
+                </div>
+              </div>
+              <div class="dropdown mr-1 mt-1">
+                <button id="button_audio_device" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  mono or stereo audio
+                </button>
+                <div id="choose_audio_device" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <a class="dropdown-item" style="display:none" href="#">main thread (mono)</a>
+                  <a class="dropdown-item" href="#">mono audio</a>
+                  <a class="dropdown-item" href="#">stereo audio</a>
+                </div>
+              </div>
+            </div>
+            <div class="container row justify-content-start mt-2">
+              <div class="dropdown mr-1 mt-3">
+                <button id="button_expansion_ram" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  RAM Expansion = 0
+                </button>
+                <div id="choose_expansion_ram" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  <a class="dropdown-item" href="#">none</a>
+                  <a class="dropdown-item" href="#">REU 128 KB</a>
+                  <a class="dropdown-item" href="#">REU 256 KB</a>
+                  <a class="dropdown-item" href="#">REU 512 KB</a>
+                  <a class="dropdown-item" href="#">REU  2 MB</a>
+                  <a class="dropdown-item" href="#">REU  4 MB</a>
+                  <a class="dropdown-item" href="#">REU  8 MB</a>
+                  <a class="dropdown-item" href="#">REU  16 MB</a>
+                  <a class="dropdown-item" href="#">GeoRAM 512 KB</a>
+                  <a class="dropdown-item" href="#">GeoRAM   1 MB</a>
+                  <a class="dropdown-item" href="#">GeoRAM   2 MB</a>
+                  <a class="dropdown-item" href="#">GeoRAM   4 MB</a>
+                </div>
+              </div>
+            </div>
+            </div><!-- end of settings_c64 -->
+
+            <div id="settings_emulator" style="display: none;">
 
 
             <div class="custom-control custom-switch mt-3">
@@ -560,90 +696,8 @@
               </div>              
               <br>
 
-              <div class="dropdown mr-1 mt-3">
-                <button id="button_expansion_ram" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  RAM Expansion = 0
-                </button>
-                <div id="choose_expansion_ram" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <a class="dropdown-item" href="#">none</a>
-                  <a class="dropdown-item" href="#">REU 128 KB</a>
-                  <a class="dropdown-item" href="#">REU 256 KB</a>
-                  <a class="dropdown-item" href="#">REU 512 KB</a>
-                  <a class="dropdown-item" href="#">REU  2 MB</a>
-                  <a class="dropdown-item" href="#">REU  4 MB</a>
-                  <a class="dropdown-item" href="#">REU  8 MB</a>
-                  <a class="dropdown-item" href="#">REU  16 MB</a>
-                  <a class="dropdown-item" href="#">GeoRAM 512 KB</a>
-                  <a class="dropdown-item" href="#">GeoRAM   1 MB</a>
-                  <a class="dropdown-item" href="#">GeoRAM   2 MB</a>
-                  <a class="dropdown-item" href="#">GeoRAM   4 MB</a>
-                </div>
-              </div>
-            </div>
-            <div class="container row justify-content-start mt-3">
-
-              <div class="dropdown mr-1 mb-1">
-                <button id="button_vic_rev" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  vic-II model 
-                </button>
-                <div id="choose_vic_rev" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <a class="dropdown-item" href="#">PAL 50Hz 6569</a>
-                  <a class="dropdown-item" href="#">PAL 50Hz 6569 R3</a>
-                  <a class="dropdown-item" href="#">PAL 50Hz 8565</a>
-
-                  <a class="dropdown-item" href="#">NTSC 60Hz 6567 R56A</a>
-                  <a class="dropdown-item" href="#">NTSC 60Hz 6567</a>
-                  <a class="dropdown-item" href="#">NTSC 60Hz 8562</a>
-                </div>
-              </div>
-
             </div>
 
-            <div class="container row justify-content-start mt-2">
-              <div class="dropdown mr-1 mt-1">
-                <button id="button_sid_model" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  sid model 6581
-                </button>
-                <div id="choose_sid_model" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <a class="dropdown-item" href="#">6581</a>
-                  <a class="dropdown-item" href="#">8580</a>
-                </div>
-              </div>
-              <div class="dropdown mr-1 mt-1">
-                <button id="button_2nd_sid" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  2nd sid disabled
-                </button>
-                <div id="choose_2nd_sid_addr" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <a class="dropdown-item" href="#">disabled</a>
-                  <a class="dropdown-item" href="#">enabled at $d420</a>
-                  <a class="dropdown-item" href="#">enabled at $d440</a>
-                  <a class="dropdown-item" href="#">enabled at $d460</a>
-                  <a class="dropdown-item" href="#">enabled at $d500</a>
-                </div>
-              </div>
-              <div class="dropdown mr-1 mt-1">
-                <button id="button_sid_engine" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  ReSID fast
-                </button>
-                <div id="choose_sid_engine" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <!--a class="dropdown-item" href="#">FastSID</a-->
-                  <a class="dropdown-item" href="#">ReSID fast</a>
-                  <a class="dropdown-item" href="#">ReSID interpolate</a>
-                  <a class="dropdown-item" href="#">ReSID resample</a>
-                </div>
-              </div>
-              <div class="dropdown mr-1 mt-1">
-                <button id="button_audio_device" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  mono or stereo audio
-                </button>
-                <div id="choose_audio_device" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                  <a class="dropdown-item" style="display:none" href="#">main thread (mono)</a>
-                  <a class="dropdown-item" href="#">mono audio</a>
-                  <a class="dropdown-item" href="#">stereo audio</a>
-                </div>
-              </div>
-  
-            </div>
             <div id="mastervolume">
               <label for="volume-slider" id="volumetext">Volume</label>
               <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.5">
@@ -930,6 +984,7 @@ The operators or creators of external web resources are soley responsible for th
             </small>
 
           </div>
+            </div><!-- end of settings_emulator -->
 
 
           </div>

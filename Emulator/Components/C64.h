@@ -709,6 +709,7 @@ public:
     // Checks if a certain Rom is present
     bool hasRom(RomType type) const;
     bool hasMega65Rom(RomType type) const;
+    bool hasPascualRom(RomType type) const;
 
 private:
 

@@ -141,7 +141,7 @@ Drive::cacheInfo(DriveInfo &result) const
 void
 Drive::_didReset(bool hard)
 {
-    cpu.reg.pc = 0xEAA0;
+    //cpu.reg.pc = 0xEAA0;
     halftrack = 41;
 
     needsEmulation = config.connected && config.switchedOn;

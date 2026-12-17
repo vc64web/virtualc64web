@@ -51,7 +51,7 @@ function initDB() {
   });
 
   
-  let openReq =  indexedDB.open('vc64db', 4);
+  let openReq =  indexedDB.open('vc64db', 5);
 
   openReq.onupgradeneeded = function (event){
       let _db = openReq.result;
@@ -77,6 +77,11 @@ function initDB() {
       {
          //alert("create two local object stores");
          var custom_buttons_store=_db.createObjectStore('custom_buttons', {keyPath: 'title'});
+      }
+      if(!_db.objectStoreNames.contains('roms'))
+      {
+         var roms_store=_db.createObjectStore('roms', {keyPath: 'id'});
+         roms_store.createIndex("type", "type", { unique: false });
       }
 
   };
@@ -453,4 +458,108 @@ async function delete_button_group(key)
   let tx_apps = (await db()).transaction("custom_buttons", 'readwrite'); 
   let custom_buttons = tx_apps.objectStore("custom_buttons");
   custom_buttons.delete(key);
+}
+
+//--- roms
+async function save_rom(the_name, extension_or_rom, the_data) {
+  let the_rom = {
+    id: the_name,
+    type: extension_or_rom,
+    data: the_data //,
+//    created: new Date()
+  };
+
+  let tx = (await db()).transaction('roms', 'readwrite');
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = function() {
+      console.log("Transaction is complete");
+      resolve();
+    };
+    tx.onabort = function() {
+      console.log("Transaction is aborted");
+      reject(tx.error);
+    };
+    tx.onerror = function() {
+      console.error("could not write rom: ", tx.error);
+      reject(tx.error);
+    };
+
+    try {
+      let req = tx.objectStore('roms').put(the_rom);
+      req.onsuccess= function(e){
+          console.log("wrote rom with id="+e.target.result)
+      };
+    } catch(err) {
+      reject(err);
+    }
+  });
+}
+
+async function load_rom(the_id)
+{
+  return new Promise(async (resolve, reject) => {
+    try
+    {
+      let transaction = (await db()).transaction("roms");
+      let roms = transaction.objectStore("roms");
+
+      let request = roms.get(the_id);
+
+      request.onsuccess = function() {
+          resolve(request.result);
+      };
+      request.onerror = function(e){
+        console.error("could not read roms: ",  request.error)
+        reject(request.error);
+      };
+    }
+    catch(e)
+    {
+      console.error("load_rom: "+e.message);
+      resolve(null);
+    }
+  });
+}
+
+async function delete_rom(the_id)
+{
+  return new Promise(async (resolve, reject) => {
+
+    let transaction = (await db()).transaction("roms",'readwrite');
+    let roms = transaction.objectStore("roms");
+
+    let request = roms.delete(the_id);
+
+    request.onsuccess = function() {
+        resolve(request.result);
+    };
+    request.onerror = function(e){
+      console.error("could not read roms: ",  request.error)
+      reject(request.error);
+    };
+  });
+}
+
+
+function list_rom_type_entries(rom_type)
+{
+    return new Promise(async (resolve, reject) => {
+      try{
+        let transaction = (await db()).transaction("roms");
+        let roms = transaction.objectStore("roms");
+        let typeIndex = roms.index("type");
+        let request = typeIndex.getAll(rom_type);
+        request.onsuccess = function() {
+            resolve(request.result);
+        };
+        request.onerror = function(e){
+          console.error("could not read roms: ",  request.error)
+          reject(request.error);
+        };
+      }
+      catch(e)
+      {
+        console.error(e.message);
+      }
+    });
 }

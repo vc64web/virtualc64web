@@ -16,6 +16,7 @@
 #include "IOUtils.h"
 #include "RomDatabase.h"
 #include "OpenRoms.h"
+#include "RomFile.h"
 #include <algorithm>
 #include <queue>
 
@@ -1355,7 +1356,7 @@ C64::scheduleNextSNPEvent()
 RomTraits
 C64::getRomTraits(u64 fnv)
 {
-    // Crawl through the Rom database
+        // Crawl through the Rom database
     for (auto &traits : roms) if (traits.fnv == fnv) return traits;
 
     return RomTraits {
@@ -1398,6 +1399,23 @@ C64::getRomTraits(RomType type) const
                 result.subtitle = "Free Kernal Replacement";
                 result.revision = mega65KernalRev();
                 break;
+
+            default:
+                fatalError;
+        }
+    }
+
+    if (hasPascualRom(type)) {
+
+        result.title = "Pascual ROM";
+        result.vendor = ROM_VENDOR_OTHER;
+        result.patched = false;
+
+        switch (type) {
+
+            case ROM_TYPE_BASIC:    result.subtitle = "Free Basic Replacement"; break;
+            case ROM_TYPE_KERNAL:   result.subtitle = "Free Kernal Replacement"; break;
+            case ROM_TYPE_VC1541:   result.subtitle = "Free Drive DOS Replacement"; break;
 
             default:
                 fatalError;
@@ -1491,6 +1509,35 @@ C64::hasMega65Rom(RomType type) const
 
         default:
             fatalError;
+    }
+}
+
+bool
+C64::hasPascualRom(RomType type) const
+{
+    auto contains = [](const u8 *buf, isize len, const string &str) {
+        return std::search(buf, buf + len, str.begin(), str.end()) != buf + len;
+    };
+
+    switch (type) {
+
+        case ROM_TYPE_BASIC:
+
+            return hasRom(type) &&
+            RomFile::isPascualBasicRomBuffer(mem.rom + 0xA000, 0x2000);
+
+        case ROM_TYPE_KERNAL:
+
+            return hasRom(type) && contains(mem.rom + 0xE000, 0x2000, "PASCUAL'S BASIC");
+
+        case ROM_TYPE_VC1541:
+
+            return drive8.mem.hasRom() &&
+            contains(drive8.mem.rom + (drive8.mem.romAddr() & 0x7FFF), drive8.mem.romSize(), "PASCUAL DOS");
+
+        default:
+
+            return false;
     }
 }
 

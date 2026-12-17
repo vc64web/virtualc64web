@@ -42,6 +42,7 @@ public:
 
     static bool isRomBuffer(RomType type, const u8 *buf, isize len);
     static bool isBasicRomBuffer(const u8 *buf, isize len);
+    static bool isPascualBasicRomBuffer(const u8 *buf, isize len);
     static bool isCharRomBuffer(const u8 *buf, isize len);
     static bool isKernalRomBuffer(const u8 *buf, isize len);
     static bool isVC1541RomBuffer(const u8 *buf, isize len);

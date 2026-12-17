@@ -1544,6 +1544,127 @@ extern "C" const char* wasm_rom_info()
 }
 
 
+static void append_json_string(std::string &json, const char *str)
+{
+  json += '"';
+  if(str != NULL)
+  {
+    for(const unsigned char *p = (const unsigned char *)str; *p; ++p)
+    {
+      if(*p == '"' || *p == '\\')
+      {
+        json += '\\';
+        json += (char)*p;
+      }
+      else if(*p < 0x20)
+      {
+        char buf[8];
+        snprintf(buf, sizeof(buf), "\\u%04x", *p);
+        json += buf;
+      }
+      else
+      {
+        json += (char)*p;
+      }
+    }
+  }
+  json += '"';
+}
+
+static std::string rom_classify_json;
+extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
+{
+  const char *title = "Unknown ROM";
+  std::string version = "";
+
+  try
+  {
+    RomFile file(blob, len);
+    auto traits = C64::getRomTraits(file.fnv64());
+    title = traits.title;
+    version = traits.revision != NULL ? traits.revision : "";
+
+    const u8 *data = file.data.ptr;
+    isize size = file.data.size;
+
+    auto contains = [data,size](const char *str) {
+        return std::search(data, data + size, str, str + std::strlen(str)) != data + size;
+    };
+    auto rev16 = [data,size](isize offset) {
+        char rev[17];
+        rev[0] = 0;
+        if(offset + 16 <= size)
+        {
+          std::memcpy(rev, data + offset, 16);
+          rev[16] = 0;
+        }
+        return std::string(rev);
+    };
+
+    switch(file.type())
+    {
+      case FILETYPE_BASIC_ROM:
+        if(RomFile::isPascualBasicRomBuffer(data, size))
+        {
+          title = "Pascual ROM";
+        }
+        //like C64::hasMega65Rom/mega65BasicRev on mem.rom[0xBF52]/[0xBF55]
+        if(size > 0x1F53 && data[0x1F52] == 'O' && data[0x1F53] == 'R')
+        {
+          title = "M.E.G.A. C64 OpenROM";
+          version = rev16(0x1F55);
+        }
+        break;
+
+      case FILETYPE_KERNAL_ROM:
+        //like C64::hasMega65Rom/mega65KernalRev on mem.rom[0xE4B9]/[0xE4BC]
+        if(size > 0x04BA && data[0x04B9] == 'O' && data[0x04BA] == 'R')
+        {
+          title = "M.E.G.A. C64 OpenROM";
+          version = rev16(0x04BC);
+        }
+        else if(contains("PASCUAL'S BASIC"))
+        {
+          title = "Pascual ROM";
+          version = "";
+        }
+        break;
+
+      case FILETYPE_CHAR_ROM:
+        //like C64::hasMega65Rom(ROM_TYPE_CHAR)
+        if(traits.vendor == ROM_VENDOR_MEGA65)
+        {
+          title = "M.E.G.A. C64 OpenROM";
+        }
+        break;
+
+      case FILETYPE_VC1541_ROM:
+        if(contains("PASCUAL DOS"))
+        {
+          title = "Pascual ROM";
+          version = "";
+        }
+        break;
+
+      default:
+        break;
+    }
+  }
+  catch(...)
+  {
+    title = "Unknown ROM";
+    version = "";
+  }
+
+  rom_classify_json = "{\"title\":";
+  append_json_string(rom_classify_json, title);
+  rom_classify_json += ",\"version\":";
+  append_json_string(rom_classify_json, version.c_str());
+  rom_classify_json += "}";
+  return rom_classify_json.c_str();
+}
+
+
 extern "C" void wasm_set_2nd_sid(long address)
 {
   if(address == 0)

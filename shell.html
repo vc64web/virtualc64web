@@ -312,8 +312,8 @@
             <div class="row my-2">
 
 
-              <div class="col mx-2"> 
-<div class="container card mb-3" style="max-width: 540px;">
+              <div class="col mx-2 mb-3 d-flex flex-column"> 
+<div class="container card flex-grow-1" style="max-width: 540px;">
   <div class="row no-gutters">
     <div class="col-md-8">
       <div class="card-body">
@@ -332,10 +332,11 @@
 
   </div>
 </div>
+<select id="stored_basic_rom" class="custom-select custom-select-sm stored_rom_select mt-1 mx-auto"></select>
               </div> 
 
-              <div id="kernal_basic" class="col mx-2"> 
-<div class="container card mb-3" style="max-width: 540px;">
+              <div id="kernal_basic" class="col mx-2 mb-3 d-flex flex-column"> 
+<div class="container card flex-grow-1" style="max-width: 540px;">
   <div class="row no-gutters">
     <div  class="col-md-4">
       <img id="rom_kernal" src="img/rom_empty.png" class="card-img" alt="...">
@@ -354,6 +355,7 @@
     </div>
   </div>
 </div>
+<select id="stored_kernal_rom" class="custom-select custom-select-sm stored_rom_select mt-1 mx-auto"></select>
 
               </div>
             
@@ -361,8 +363,8 @@
           
             <div class="row my-2">
 
-              <div class="col mx-2"> 
-<div class="container card mb-3" style="max-width: 540px;">
+              <div class="col mx-2 mb-3 d-flex flex-column"> 
+<div class="container card flex-grow-1" style="max-width: 540px;">
   <div class="row no-gutters">
     <div class="col-md-8">
       <div class="card-body">
@@ -372,7 +374,7 @@
         <svg width="1.6em" height="auto" viewBox="0 0 16 16" class="bi bi-trash-fill" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1H2.5zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5zM8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5zm3 .5a.5.5 0 0 0-1 0v7a.5.5 0 0 0 1 0v-7z"/>
         </svg>
-      </button>     
+      </button>
       </div>
     </div>
     <div  class="col-md-4">
@@ -381,9 +383,10 @@
 
   </div>
 </div>
+<select id="stored_char_rom" class="custom-select custom-select-sm stored_rom_select mt-1 mx-auto"></select>
               </div>
-              <div class="col mx-2"> 
-<div class="container card mb-3" style="max-width: 540px;">
+              <div class="col mx-2 mb-3 d-flex flex-column"> 
+<div class="container card flex-grow-1" style="max-width: 540px;">
   <div class="row no-gutters">
     <div  class="col-md-4">
       <img id="rom_disk_drive" src="img/rom_empty.png" class="card-img" alt="...">
@@ -403,6 +406,7 @@
     </div>
   </div>
 </div>
+<select id="stored_vc1541_rom" class="custom-select custom-select-sm stored_rom_select mt-1 mx-auto"></select>
 
 
 
@@ -492,8 +496,6 @@
             </div>
 
             <div id="settings_c64">
-            <button id="button_rom_dialog" type="button" class="btn btn-primary mt-2 mb-3">C64 system roms ...</button>
-
             <div class="dropdown mr-1 mt-2">
               <button id="button_floppy_drive_count" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 floppy drives=1
@@ -508,8 +510,55 @@
                 <a class="dropdown-item" href="#">two</a>
               </div>
             </div>
-            <div id="div_drives"style="font-size: smaller" class="ml-3 mt-1 help_text"></div>
-            <div class="container row justify-content-start mt-3">
+            <div id="div_drives"style="font-size: smaller" class="ml-3 mt-2 help_text"></div>
+            <div class="mt-4">C64 System ROMs <span style="font-size: xx-small;">(changing a rom restarts the machine)</span></div>
+            <div class="row mx-n1">
+              <div class="col-md-6 px-1 mt-2"><div class="border border-secondary rounded px-2 pt-1 pb-2 h-100">
+                <div style="font-size: smaller;">basic rom</div>
+                <div class="dropdown" style="max-width:100%">
+                  <button id="button_settings_basic_rom" class="btn btn-primary dropdown-toggle text-right" style="width:100%;display:inline-flex;align-items:center;justify-content:space-between" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  basic
+                  </button>
+                  <div id="choose_settings_basic_rom" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  </div>
+                </div>
+              </div></div>
+              <div class="col-md-6 px-1 mt-2"><div class="border border-secondary rounded px-2 pt-1 pb-2 h-100">
+                <div style="font-size: smaller;">kernal rom</div>
+                <div class="dropdown" style="max-width:100%">
+                  <button id="button_settings_kernal_rom" class="btn btn-primary dropdown-toggle text-right" style="width:100%;display:inline-flex;align-items:center;justify-content:space-between" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  kernal
+                  </button>
+                  <div id="choose_settings_kernal_rom" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  </div>
+                </div>
+              </div></div>
+              <div class="col-md-6 px-1 mt-2"><div class="border border-secondary rounded px-2 pt-1 pb-2 h-100">
+                <div style="font-size: smaller;">charset rom</div>
+                <div class="dropdown" style="max-width:100%">
+                  <button id="button_settings_char_rom" class="btn btn-primary dropdown-toggle text-right" style="width:100%;display:inline-flex;align-items:center;justify-content:space-between" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  charset
+                  </button>
+                  <div id="choose_settings_char_rom" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  </div>
+                </div>
+              </div></div>
+              <div class="col-md-6 px-1 mt-2"><div class="border border-secondary rounded px-2 pt-1 pb-2 h-100">
+                <div style="font-size: smaller;">disk drive rom</div>
+                <div class="dropdown" style="max-width:100%">
+                  <button id="button_settings_vc1541_rom" class="btn btn-primary dropdown-toggle text-right" style="width:100%;display:inline-flex;align-items:center;justify-content:space-between" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  drive
+                  </button>
+                  <div id="choose_settings_vc1541_rom" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+                  </div>
+                </div>
+              </div></div>
+              </div>
+              <button id="button_rom_dialog" type="button" class="btn btn-outline-primary mt-2 mb-3">+ manage C64 system roms</button>
+
+            <div class="mt-3">Video Chip <span style="font-size: xx-small;">(hot swappable)</span></div>
+             
+            <div class="container row justify-content-start mt-1">
 
               <div class="dropdown mr-1 mb-1">
                 <button id="button_vic_rev" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -527,6 +576,9 @@
               </div>
 
             </div>
+
+            <div class="mt-4">Sound Chips <span style="font-size: xx-small">(hot swappable)</span></div>
+
             <div class="container row justify-content-start mt-2">
               <div class="dropdown mr-1 mt-1">
                 <button id="button_sid_model" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -573,8 +625,13 @@
                 </div>
               </div>
             </div>
-            <div class="container row justify-content-start mt-2">
-              <div class="dropdown mr-1 mt-3">
+
+
+
+            <div class="mt-4">additional Memory <span style="font-size: xx-small;">(hot swappable)</span></div>
+
+            <div class="container row justify-content-start">
+              <div class="dropdown mr-1 mt-1">
                 <button id="button_expansion_ram" class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                   RAM Expansion = 0
                 </button>

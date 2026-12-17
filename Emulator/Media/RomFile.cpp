@@ -100,6 +100,13 @@ RomFile::isBasicRomBuffer(const u8 *buf, isize len)
 }
 
 bool
+RomFile::isPascualBasicRomBuffer(const u8 *buf, isize len)
+{
+    static const u8 magic[] = { 0x8A, 0xE0, 0xB3 };
+    return len == 0x2000 && std::equal(magic, magic + sizeof(magic), buf);
+}
+
+bool
 RomFile::isCharRomBuffer(const u8 *buf, isize len)
 {
     return isRomBuffer(ROM_TYPE_CHAR, buf, len);

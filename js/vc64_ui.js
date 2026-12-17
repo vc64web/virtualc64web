@@ -448,7 +448,7 @@ function message_handler_queue_worker(msg, data1, data2)
     {        
         //try to load roms from local storage
         setTimeout(async function() {
-            if(load_roms(true) == false)
+            if(await load_roms(true) == false)
             {
                 get_parameter_link(); //just make sure the parameters are set
                 if(call_param_openROMS)
@@ -540,7 +540,7 @@ function message_handler_queue_worker(msg, data1, data2)
     }
     else if(msg == "MSG_CPU_JAMMED")
     {
-        alert("The 6502 CPU has got jammed, e.g. because it executed an illegal opcode. The emulator will now do a hard reset.");   
+        //alert("The 6502 CPU has got jammed, e.g. because it executed an illegal opcode. The emulator will now do a hard reset.");   
         Module._wasm_hard_reset();
         //the core has halted the emulator, restart it (the UI still shows it as running)
         if(!is_running())
@@ -598,7 +598,9 @@ async function fetchOpenROMS(romset='mega65'){
             var romtype = wasm_loadfile(rom.name, rom.bytes, rom.bytes.byteLength);
             if(romtype != "")
             {
-                local_storage_set(romtype+".bin", ToBase64(rom.bytes));
+                let rom_id = (romset=='pascual' ? "Pascual " : "MEGA65 ") + rom.name;
+                await save_rom(rom_id, romtype, rom.bytes);
+                save_setting(romtype, rom_id);
                 installed=true;
             }
         } catch {
@@ -618,6 +620,29 @@ async function fetchOpenROMS(romset='mega65'){
 }
 
 
+async function fill_available_roms(rom_type, select_id){
+    let stored_roms = await list_rom_type_entries(rom_type);
+    let selected_rom = local_storage_get(rom_type);
+    let esc = v => $('<div>').text(v ?? '').html();
+    let html_rom_list = `<option value="empty">empty</option>`;
+    for(let rom of stored_roms)
+    {
+        html_rom_list += `<option value="${esc(rom.id)}"${selected_rom == rom.id ? " selected" : ""}>${esc(rom.id)}</option>`;
+    }
+    $(`#${select_id}`).html(html_rom_list);
+
+    document.getElementById(select_id).onchange = async function() {
+        let selected = this.value;
+        save_setting(rom_type, selected == "empty" ? null : selected);
+        await load_roms(true);
+        if(required_roms_loaded)
+        {
+            Module._wasm_hard_reset();
+        }
+    }
+}
+
+
 /**
 * load_roms
   if we open ROM-Dialog then we could 
@@ -632,18 +657,50 @@ async function fetchOpenROMS(romset='mega65'){
  *
  * TODO: maybe split up functionality into load_roms() and refresh_rom_dialog() 
  */
-function load_roms(install_to_core){
-    var loadStoredItem= function (item_name){
-        var stored_item = local_storage_get(item_name); 
+async function load_roms(install_to_core){
+    //one-time migration of roms stored as base64 in localStorage to IndexedDB
+    //(the old entries are kept, so that older versions of vc64web still find them)
+    if(local_storage_get('roms_migrated_to_db') == null)
+    {
+        let migrated = true;
+        for(let rom_type of ['basic_rom','kernal_rom','char_rom','vc1541_rom'])
+        {
+            let old_key = rom_type+".bin";
+            let old_data = local_storage_get(old_key);
+            if(old_data != null)
+            {
+                try{
+                    await save_rom(old_key, rom_type, Uint8Array.from(FromBase64(old_data)));
+                    if(local_storage_get(rom_type) == null)
+                    {
+                        save_setting(rom_type, old_key);
+                    }
+                } catch(e){ console.error(e); migrated = false; }
+            }
+        }
+        if(migrated)
+        {
+            save_setting('roms_migrated_to_db', true);
+        }
+    }
+
+    var loadStoredItem= async function (rom_type){
+        var item_name = local_storage_get(rom_type);
+        if(item_name == null)
+        {
+            return null;
+        }
+        var stored_item = await load_rom(item_name);
         if(stored_item != null)
         {
-            var restoredbytearray = Uint8Array.from(FromBase64(stored_item));
+            var restoredbytearray = stored_item.data;
             if(install_to_core)
             {
                 romtype = wasm_loadfile(item_name, restoredbytearray, restoredbytearray.byteLength);
                 if(!romtype.endsWith("rom"))
                 {//in case the core thinks rom is not valid anymore delete it
-                    local_storage_remove(item_name);
+                    delete_rom(item_name);
+                    save_setting(rom_type, null);
                     return null;
                 }
             }
@@ -654,10 +711,10 @@ function load_roms(install_to_core){
             return null;
         }
     }
-    
+
     var all_fine = true;
     try{
-        var the_rom=loadStoredItem('basic_rom.bin');
+        var the_rom=await loadStoredItem('basic_rom');
         if (the_rom==null){
             all_fine=false;
             $("#rom_basic").attr("src", "img/rom_empty.png");
@@ -674,7 +731,7 @@ function load_roms(install_to_core){
             $("#button_delete_basic").show();
         }
 
-        var the_rom=loadStoredItem('kernal_rom.bin');
+        var the_rom=await loadStoredItem('kernal_rom');
         if (the_rom==null){
             all_fine=false;
             $("#rom_kernal").attr("src", "img/rom_empty.png");
@@ -691,7 +748,7 @@ function load_roms(install_to_core){
             $("#button_delete_kernal").show();
         }
 
-        var the_rom=loadStoredItem('char_rom.bin');
+        var the_rom=await loadStoredItem('char_rom');
         if (the_rom==null){
             all_fine=false;
             $("#rom_charset").attr("src", "img/rom_empty.png");
@@ -706,7 +763,7 @@ function load_roms(install_to_core){
             $("#button_delete_char_rom").show();
         }
 
-        var the_rom=loadStoredItem('vc1541_rom.bin'); 
+        var the_rom=await loadStoredItem('vc1541_rom'); 
         if (the_rom==null){
             var param_link=get_parameter_link();
             if( 
@@ -729,6 +786,11 @@ function load_roms(install_to_core){
             $("#button_delete_disk_drive_rom").show();
         }
     } catch(e){}
+
+    await fill_available_roms('basic_rom', 'stored_basic_rom');
+    await fill_available_roms('kernal_rom', 'stored_kernal_rom');
+    await fill_available_roms('char_rom', 'stored_char_rom');
+    await fill_available_roms('vc1541_rom', 'stored_vc1541_rom');
     return all_fine;
 }
 
@@ -874,7 +936,7 @@ function pushFile(file) {
     fileReader.readAsArrayBuffer(file);
 }
 
-function configure_file_dialog(reset=false)
+async function configure_file_dialog(reset=false)
 {
     reset_before_load=reset;
 
@@ -884,8 +946,9 @@ function configure_file_dialog(reset=false)
             var romtype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength);
             if(romtype != "")
             {
-                local_storage_set(romtype+".bin", ToBase64(file_slot_file));
-                load_roms(false);
+                await save_rom(file_slot_file_name, romtype, file_slot_file);
+                save_setting(romtype, file_slot_file_name);
+                await load_roms(false);
             }
         }
         else
@@ -938,7 +1001,7 @@ function configure_file_dialog(reset=false)
                 $("#div_auto_press_play").hide();
                 $("#button_insert_file").html("insert disk"+return_icon);
                 
-                if (local_storage_get('vc1541_rom.bin')==null)
+                if (local_storage_get('vc1541_rom')==null)
                 {
                     $("#no_disk_rom_msg").show();
                     $("#button_insert_file").attr("disabled", true);
@@ -1702,12 +1765,18 @@ function InitWrappers() {
     wasm_cut_layers = Module.cwrap('wasm_cut_layers', 'undefined', ['number']);
 
     wasm_rom_info = Module.cwrap('wasm_rom_info', 'string');
+    wasm_rom_classify = function (rom_data) {
+        let result = Module.ccall('wasm_rom_classify', 'string', ['array','number'], [rom_data, rom_data.byteLength]);
+        return JSON.parse(result);
+    }
 
     wasm_set_2nd_sid = Module.cwrap('wasm_set_2nd_sid', 'undefined', ['number']);
 
     wasm_set_sid_engine = Module.cwrap('wasm_set_sid_engine', 'undefined', ['string']);
 
-    wasm_get_cpu_cycles = Module.cwrap('wasm_get_cpu_cycles', 'number');
+    const _wasm_get_cpu_cycles = Module.cwrap('wasm_get_cpu_cycles', 'number');
+    wasm_get_cpu_cycles = () => Number(_wasm_get_cpu_cycles());
+
     wasm_set_color_palette = Module.cwrap('wasm_set_color_palette', 'undefined', ['string']);
 
     wasm_schedule_key = Module.cwrap('wasm_schedule_key', 'undefined', ['number', 'number', 'number', 'number']);
@@ -2096,7 +2165,7 @@ function InitWrappers() {
         else
             return audioContext;
     }
-    window.addEventListener('message', event => {
+    window.addEventListener('message', async event => {
         if(event.data == "poll_state")
         {
             window.parent.postMessage({ msg: 'render_run_state', value: is_running(), is_warping:  Module._wasm_is_warping() },"*");
@@ -2153,12 +2222,13 @@ function InitWrappers() {
         }
         else if(event.data.cmd == "load")
         {
-            function copy_to_local_storage(romtype, byteArray)
+            async function copy_to_local_storage(rom_id, romtype, byteArray)
             {
                 if(romtype != "")
                 {
-                    local_storage_set(romtype+".bin", ToBase64(byteArray));
-                    load_roms(false);
+                    await save_rom(rom_id, romtype, byteArray);
+                    save_setting(romtype, rom_id);
+                    await load_roms(false);
                 }
             }
 
@@ -2168,28 +2238,28 @@ function InitWrappers() {
             {
                 let byteArray = event.data.floppy_rom;
                 let rom_type=wasm_loadfile("1541.rom", byteArray, byteArray.byteLength);
-                copy_to_local_storage(rom_type, byteArray);
+                await copy_to_local_storage("1541.rom", rom_type, byteArray);
                 with_reset=true;
             }
             if(event.data.basic_rom !== undefined)
             {
                 let byteArray = event.data.basic_rom;
                 let rom_type=wasm_loadfile("basic.rom", byteArray, byteArray.byteLength);
-                copy_to_local_storage(rom_type, byteArray);
+                await copy_to_local_storage("basic.rom", rom_type, byteArray);
                 with_reset=true;
             }
             if(event.data.kernal_rom !== undefined)
             {
                 let byteArray = event.data.kernal_rom;
                 let rom_type=wasm_loadfile("kernal.rom", byteArray, byteArray.byteLength);
-                copy_to_local_storage(rom_type, byteArray);
+                await copy_to_local_storage("kernal.rom", rom_type, byteArray);
                 with_reset=true;
             }
             if(event.data.charset_rom !== undefined)
             {
                 let byteArray = event.data.charset_rom;
                 let rom_type=wasm_loadfile("charset.rom", byteArray, byteArray.byteLength);
-                copy_to_local_storage(rom_type, byteArray);
+                await copy_to_local_storage("charset.rom", rom_type, byteArray);
                 with_reset=true;
             }
             if(with_reset){
@@ -2507,9 +2577,9 @@ function InitWrappers() {
             ${drv8_connected?"<span style='display:inline-block'>drive 8 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span>":""} 
             ${drv9_connected?"<span style='display:inline-block'>drive 9 <svg style='width:1.5em;height:1.5em'><use xlink:href='img/sprites.svg#floppy_cable'/></svg></span><br>"
                 +"<b style='color:#d2691e'>WARNING</b> - Most modern disk based demos require a single drive on the bus. These demos are not compatible with two drives connected.":""} 
-            ${local_storage_get('vc1541_rom.bin')==null?"<span>1541 ROM</span>is missing, Please provide a rom under 'C64 system roms' to connect floppy drives":""}
+            ${local_storage_get('vc1541_rom')==null?"<span>1541 ROM</span>is missing, Please provide a rom under 'C64 system roms' to connect floppy drives":""}
         `);
-        document.getElementById("button_floppy_drive_count").disabled = local_storage_get('vc1541_rom.bin')==null;
+        document.getElementById("button_floppy_drive_count").disabled = local_storage_get('vc1541_rom')==null;
     }
 
 set_floppy_drive_count(load_setting('floppy_drive_count', '1'));
@@ -4171,6 +4241,72 @@ $('#choose_vic_rev a').click(function ()
      setTimeout(function() { $('#modal_roms').modal('show');}, 500);
    }, false);
 
+   let settings_rom_entry_label = function(rom, traits){
+        let esc = v => $('<div>').text(v ?? '').html();
+        let known = traits.title && traits.title.toLowerCase().indexOf("unknown")<0;
+        let details = (known ? [traits.version, rom.id] : ['unknown rom'])
+            .filter(d => d && d.length > 0).map(esc).join('<br>');
+        return `<span style="white-space:normal;min-width:0;text-align:left">${esc(known ? traits.title : rom.id)}</span><span style="font-size: x-small;display: inline-block;line-height: 1.2;text-align: left;white-space:nowrap;flex-shrink:0;margin-left:0.4em">${details}</span>`;
+   }
+   fill_settings_rom_choice=async function(rom_type){
+        let stored_roms=await list_rom_type_entries(rom_type);
+        let selected_rom=local_storage_get(rom_type);
+        let found=stored_roms.some(r=>r.id==selected_rom);
+        let menu=$(`#choose_settings_${rom_type}`).empty();
+        menu.append($('<a class="dropdown-item d-flex align-items-center" href="#"></a>').attr('data-choice','empty')
+            .append($('<span></span>').text('empty'))
+            .toggleClass('active', !found));
+        let label = null;
+        for(let rom of stored_roms)
+        {
+            let traits = {};
+            try { traits = wasm_rom_classify(rom.data); } catch(e) { console.error(e); }
+            let item_label = settings_rom_entry_label(rom, traits);
+            menu.append($('<a class="dropdown-item d-flex align-items-center" href="#"></a>').attr('data-choice',rom.id)
+                .html(item_label)
+                .toggleClass('active', found && rom.id==selected_rom));
+            if(found && rom.id==selected_rom)
+            {
+                label = item_label;
+            }
+        }
+        let button = $(`#button_settings_${rom_type}`);
+        if(label == null)
+        {
+            button.text({basic_rom:'no basic rom',kernal_rom:'no kernal rom',char_rom:'no charset rom',vc1541_rom:'no drive rom'}[rom_type]);
+        }
+        else
+        {
+            button.html(label);
+        }
+   }
+
+   for(let rom_type of ['basic_rom','kernal_rom','char_rom','vc1541_rom'])
+   {
+        $(`#choose_settings_${rom_type}`).on('click', 'a', async function (e) {
+            e.preventDefault();
+            let choice = $(this).attr('data-choice');
+            save_setting(rom_type, choice=='empty' ? null : choice);
+            await load_roms(true);
+            if(required_roms_loaded)
+            {
+                Module._wasm_hard_reset();
+            }
+            for(let type of ['basic_rom','kernal_rom','char_rom','vc1541_rom'])
+            {
+                await fill_settings_rom_choice(type);
+            }
+            $("#modal_settings").focus();
+        });
+   }
+
+   $('#modal_settings').on('show.bs.modal', function () {
+     for(let rom_type of ['basic_rom','kernal_rom','char_rom','vc1541_rom'])
+     {
+        fill_settings_rom_choice(rom_type);
+     }
+   });
+
 
    $(`#button_fetch_open_roms > div`).click(function (event) 
    {
@@ -4178,7 +4314,7 @@ $('#choose_vic_rev a').click(function ()
    });
 
    
-   var bindROMUI = function (id_dropzone, id_delete, id_local_storage) 
+   var bindROMUI = function (id_dropzone, id_delete, rom_type) 
    {
         document.getElementById(id_dropzone).addEventListener("click", function(e) {
             document.getElementById('theFileInput').elements['theFileDialog'].click();
@@ -4192,18 +4328,23 @@ $('#choose_vic_rev a').click(function ()
             drop_handler(e);
         }, false);
 
-        document.getElementById(id_delete).addEventListener("click", function(e) {
-            save_setting(id_local_storage, null);
-            load_roms(true);
+        document.getElementById(id_delete).addEventListener("click", async function(e) {
+            let selected_rom=local_storage_get(rom_type);
+            save_setting(rom_type, null);
+            if(selected_rom)
+            {
+                await delete_rom(selected_rom);
+            }
+            await load_roms(true);
         }, false);
     }
-    bindROMUI('rom_basic', 'button_delete_basic', "basic_rom.bin");
+    bindROMUI('rom_basic', 'button_delete_basic', "basic_rom");
    
-    bindROMUI('rom_kernal', 'button_delete_kernal', "kernal_rom.bin");
+    bindROMUI('rom_kernal', 'button_delete_kernal', "kernal_rom");
    
-    bindROMUI('rom_charset', 'button_delete_char_rom', "char_rom.bin");
+    bindROMUI('rom_charset', 'button_delete_char_rom', "char_rom");
    
-    bindROMUI('rom_disk_drive', 'button_delete_disk_drive_rom', "vc1541_rom.bin");
+    bindROMUI('rom_disk_drive', 'button_delete_disk_drive_rom', "vc1541_rom");
    
 
 //---- rom dialog end

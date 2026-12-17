@@ -16,6 +16,7 @@
 #include "IOUtils.h"
 #include "RomDatabase.h"
 #include "OpenRoms.h"
+#include "RomFile.h"
 #include <algorithm>
 #include <queue>
 
@@ -1522,9 +1523,8 @@ C64::hasPascualRom(RomType type) const
 
         case ROM_TYPE_BASIC:
 
-            // The Basic Rom has no identifier, but is only usable together
-            // with the matching Kernal Rom
-            return hasRom(type) && !getRomTraits(romFNV64(type)).fnv && hasPascualRom(ROM_TYPE_KERNAL);
+            return hasRom(type) &&
+            RomFile::isPascualBasicRomBuffer(mem.rom + 0xA000, 0x2000);
 
         case ROM_TYPE_KERNAL:
 

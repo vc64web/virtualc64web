@@ -161,6 +161,23 @@ background-color: var(--green) !important;
     color: var(--lightgray) !important;
 }
 
+#stored_basic_rom, #stored_kernal_rom, #stored_char_rom, #stored_vc1541_rom {
+    background-color: inherit !important;
+    border-color: var(--darkbg);
+    color: var(--darkbg) !important;
+}
+
+[data-theme="dark"] #stored_basic_rom, [data-theme="dark"] #stored_kernal_rom, [data-theme="dark"] #stored_char_rom, [data-theme="dark"] #stored_vc1541_rom {
+    border-color: var(--lightgray);
+    color: var(--lightgray) !important;
+}
+
+.stored_rom_select {
+    display: block;
+    width: 100%;
+    max-width: 540px;
+}
+
 .btn-sm
 {
     font-size: .86rem;
@@ -181,8 +198,8 @@ background-color: var(--green) !important;
 }
 
 [data-theme="dark"] .custom-select {
-color: var(--lightgray) !important;
-border-color: var(--lightgray) !important;
+color: var(--lightray) !important;
+border-color: var(--gray) !important;
 }
 
 [data-theme="dark"] #output {

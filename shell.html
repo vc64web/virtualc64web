@@ -414,19 +414,17 @@
 
             </div>
 
-<br>
-            Once loaded VirtualC64web will try to store these files to your browsers local storage. Then on subsequent starts it will take the rom files from your browsers local storage instead of asking you again for them.
+            <div class="mt-3">No ROM files at hand?</div>
+            <div class="row mx-n2 mb-4">
+              <div class="col-md-6 px-2 mt-2"><div class="border border-secondary rounded p-3 h-100 d-flex flex-column">
+                <h6>Free replacements</h6>
+                <div class="small text-muted mb-3">open source, ready in seconds</div>
+                <div class="dropdown mt-auto">
+                  <button class="btn btn-primary btn-block dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    install free replacements
+                  </button>
 
-            </div>
-
-          </div>
-          <div class="modal-footer">
-            <div class="justify-start">
-              <button class="btn btn-primary dropdown-toggle text-right" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                install free replacements
-              </button>
-
-<div id="button_fetch_open_roms" class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+<div id="button_fetch_open_roms" class="dropdown-menu" aria-labelledby="dropdownMenuButton">
   <style>
     .grid-container {
       display: grid;
@@ -457,8 +455,28 @@
     </div>
   </div>
 </div>
+                </div>
+              </div></div>
+              <div class="col-md-6 px-2 mt-2"><div class="border border-secondary rounded p-3 h-100 d-flex flex-column">
+                <h6>Original ROMs from the VICE ZIP</h6>
+                <div class="small mb-3">
+                  <a href="https://sourceforge.net/projects/vice-emu/files/releases/binaries/windows" target="_blank" rel="noopener noreferrer">
+                    download the VICE ZIP file <svg class="ml-1" style="width:1em;height:1em"><use xlink:href="img/sprites.svg#link"/></svg>
+                  </a>
+                </div>
+                <button id="button_load_rom_zip" type="button" class="btn btn-primary btn-block mt-auto">
+                  import ROMs from downloaded ZIP
+                </button>
+                <input id="rom_zip_file" type="file" accept=".zip,application/zip" style="display:none" />
+              </div></div>
             </div>
 
+            Once loaded VirtualC64web will try to store these files to your browsers local storage. Then on subsequent starts it will take the rom files from your browsers local storage instead of asking you again for them.
+
+            </div>
+
+          </div>
+          <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
           </div>
         </div>
@@ -555,6 +573,7 @@
               </div></div>
               </div>
               <button id="button_rom_dialog" type="button" class="btn btn-outline-primary mt-2 mb-3">+ manage C64 system roms</button>
+              <button id="button_settings_load_rom_zip" type="button" class="btn btn-outline-primary mt-2 mb-3">import roms from zip file</button>
 
             <div class="mt-3">Video Chip <span style="font-size: xx-small;">(hot swappable)</span></div>
              

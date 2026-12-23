@@ -619,6 +619,98 @@ async function fetchOpenROMS(romset='mega65'){
     }
 }
 
+async function install_roms_from_zip(zip_name, zip_bytes)
+{
+    const rom_types = ['basic_rom', 'kernal_rom', 'char_rom', 'vc1541_rom'];
+    const rom_titles = {
+        basic_rom: 'Basic-ROM',
+        kernal_rom: 'Kernal-ROM',
+        char_rom: 'Char-ROM',
+        vc1541_rom: '1541-ROM'
+    };
+    const found_roms = new Map();
+    const previous_roms = new Map(rom_types.map(type => [type, local_storage_get(type)]));
+    const zip = new JSZip();
+    let installation_started = false;
+
+    try{
+        const archive = await zip.loadAsync(zip_bytes);
+        for(const entry of Object.values(archive.files))
+        {
+            if(entry.dir || entry.name.startsWith('__MACOSX') ||
+                !entry.name.match(/[.](rom|bin)$/i))
+            {
+                continue;
+            }
+
+            const bytes = await entry.async('uint8array');
+            const rom_type = wasm_rom_classify(bytes).type;
+            if(rom_types.includes(rom_type))
+            {
+                found_roms.set(rom_type, {
+                    id: `${zip_name}!/${entry.name.split('/').pop()}`,
+                    filename: entry.name,
+                    bytes: bytes
+                });
+            }
+        }
+
+        if(found_roms.size == 0)
+        {
+            alert('The ZIP file contains no recognizable system ROMs.');
+            return;
+        }
+
+        for(const [rom_type, rom] of found_roms)
+        {
+            await save_rom(rom.id, rom_type, rom.bytes);
+        }
+        installation_started = true;
+        for(const [rom_type, rom] of found_roms)
+        {
+            if(wasm_loadfile(rom.filename, rom.bytes, rom.bytes.byteLength) != rom_type)
+            {
+                throw new Error(`Could not install ${rom_titles[rom_type]}`);
+            }
+        }
+        for(const [rom_type, rom] of found_roms)
+        {
+            save_setting(rom_type, rom.id);
+        }
+
+        await load_roms(false);
+        if(required_roms_loaded)
+        {
+            Module._wasm_hard_reset();
+        }
+    } catch(error) {
+        if(installation_started)
+        {
+            for(const [rom_type, rom_id] of previous_roms)
+            {
+                save_setting(rom_type, rom_id);
+            }
+            await load_roms(true);
+            if(required_roms_loaded)
+            {
+                Module._wasm_hard_reset();
+            }
+        }
+        console.error('Could not install system ROMs from ZIP archive', error);
+        alert(`Could not load the ZIP file: ${error.message || error}`);
+    }
+}
+
+function display_rom_id(rom_id)
+{
+    const separator = rom_id.indexOf('!/');
+    if(separator < 0)
+    {
+        return rom_id;
+    }
+    return rom_id.slice(separator + 2).split('/').pop();
+}
+
 
 async function fill_available_roms(rom_type, select_id){
     let stored_roms = await list_rom_type_entries(rom_type);
@@ -627,7 +719,7 @@ async function fill_available_roms(rom_type, select_id){
     let html_rom_list = `<option value="empty">empty</option>`;
     for(let rom of stored_roms)
     {
-        html_rom_list += `<option value="${esc(rom.id)}"${selected_rom == rom.id ? " selected" : ""}>${esc(rom.id)}</option>`;
+        html_rom_list += `<option value="${esc(rom.id)}"${selected_rom == rom.id ? " selected" : ""}>${esc(display_rom_id(rom.id))}</option>`;
     }
     $(`#${select_id}`).html(html_rom_list);
 
@@ -943,12 +1035,19 @@ async function configure_file_dialog(reset=false)
     try{
         if($("#modal_roms").is(":visible"))
         {
-            var romtype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength);
-            if(romtype != "")
+            if(file_slot_file_name.match(/[.]zip$/i))
             {
-                await save_rom(file_slot_file_name, romtype, file_slot_file);
-                save_setting(romtype, file_slot_file_name);
-                await load_roms(false);
+                await install_roms_from_zip(file_slot_file_name, file_slot_file);
+            }
+            else
+            {
+                var romtype = wasm_loadfile(file_slot_file_name, file_slot_file, file_slot_file.byteLength);
+                if(romtype != "")
+                {
+                    await save_rom(file_slot_file_name, romtype, file_slot_file);
+                    save_setting(romtype, file_slot_file_name);
+                    await load_roms(false);
+                }
             }
         }
         else
@@ -2234,6 +2333,11 @@ function InitWrappers() {
 
             let with_reset=false;
             //check if any roms should be preloaded first... 
+            //the zip goes first, so that single roms can override its content
+            if(event.data.roms_zip !== undefined)
+            {
+                await install_roms_from_zip("roms.zip", event.data.roms_zip);
+            }
             if(event.data.floppy_rom !== undefined)
             {
                 let byteArray = event.data.floppy_rom;
@@ -4244,9 +4348,9 @@ $('#choose_vic_rev a').click(function ()
    let settings_rom_entry_label = function(rom, traits){
         let esc = v => $('<div>').text(v ?? '').html();
         let known = traits.title && traits.title.toLowerCase().indexOf("unknown")<0;
-        let details = (known ? [traits.version, rom.id] : ['unknown rom'])
-            .filter(d => d && d.length > 0).map(esc).join('<br>');
-        return `<span style="white-space:normal;min-width:0;text-align:left">${esc(known ? traits.title : rom.id)}</span><span style="font-size: x-small;display: inline-block;line-height: 1.2;text-align: left;white-space:nowrap;flex-shrink:0;margin-left:0.4em">${details}</span>`;
+        let details = (known ? [traits.version, display_rom_id(rom.id)] : ['unknown rom'])
+            .filter(d => d && d.length > 0).map(esc).join(' · ');
+        return `<span style="display:flex;flex-direction:column;flex:1;min-width:0;overflow:hidden;text-align:left"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(known ? traits.title : display_rom_id(rom.id))}</span><span style="font-size:x-small;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${details}</span></span>`;
    }
    fill_settings_rom_choice=async function(rom_type){
         let stored_roms=await list_rom_type_entries(rom_type);
@@ -4346,6 +4450,32 @@ $('#choose_vic_rev a').click(function ()
    
     bindROMUI('rom_disk_drive', 'button_delete_disk_drive_rom', "vc1541_rom");
    
+    const rom_zip_input = document.getElementById('rom_zip_file');
+    rom_zip_input.addEventListener('change', async function() {
+        const file = this.files[0];
+        this.value = '';
+        if(file == null)
+        {
+            return;
+        }
+        try{
+            await install_roms_from_zip(file.name, new Uint8Array(await file.arrayBuffer()));
+            for(const type of ['basic_rom','kernal_rom','char_rom','vc1541_rom'])
+            {
+                await fill_settings_rom_choice(type);
+            }
+        } catch(error) {
+            console.error('Could not read system ROM ZIP archive', error);
+            alert(`Could not read the ZIP file: ${error.message || error}`);
+        }
+    });
+    for(const button_id of ['button_load_rom_zip', 'button_settings_load_rom_zip'])
+    {
+        document.getElementById(button_id).addEventListener('click', function() {
+            rom_zip_input.click();
+        });
+    }
+
 
 //---- rom dialog end
 
@@ -5651,7 +5781,7 @@ function scaleVMCanvas() {
         }
         else
         {
-            //alles was größer als 1.6
+            //everything greater than 1.6
             if(use_wide_screen)
             {
                 $("#canvas").css("width", "100%"); 
@@ -5665,7 +5795,7 @@ function scaleVMCanvas() {
 
         $("#canvas").css("top", topPos + 'px');   
 
-        //durchsichtiges div über alles legen zum scrollen
+        //put a transparent div on top of everything for scrolling
 
 
     };

@@ -25,6 +25,10 @@
         let file_descriptor={
                 cmd: "load"
         }
+        if(ssfile.roms_zip_base64 !== undefined)
+        {
+            file_descriptor.roms_zip = Uint8Array.from(FromBase64(ssfile.roms_zip_base64));
+        }
         if(ssfile.floppy_rom_base64 !== undefined)
         {
             file_descriptor.floppy_rom = Uint8Array.from(FromBase64(ssfile.floppy_rom_base64));
@@ -40,6 +44,10 @@
         if(ssfile.charset_rom_base64 !== undefined)
         {
             file_descriptor.charset_rom = Uint8Array.from(FromBase64(ssfile.charset_rom_base64));
+        }
+        if(ssfile.roms_zip_url !== undefined)
+        {
+            file_descriptor.roms_zip = new Uint8Array(await (await fetch(ssfile.roms_zip_url)).arrayBuffer());
         }
         if(ssfile.floppy_rom_url !== undefined)
         {

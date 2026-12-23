@@ -8,7 +8,7 @@
  issues:
  - Use VICIIAPI::getSpriteInfo instead
  -FileSystem *fs = new FileSystem(*wrapper->emu->drive8.drive->disk);
-Eigentlich müsste die MediaFileAPI genug funktionalität haben (FileSystem lieber nicht benutzen)
+The MediaFileAPI should actually offer enough functionality (better not use FileSystem)
  -snapshot = wrapper->emu->c64.takeSnapshot();
 Use VirtualC64API::takeSnapshot() instead (i.e.: wrapper->emu->takeSnapshot())
  */
@@ -1375,9 +1375,9 @@ extern "C" void wasm_joystick(char* port_plus_event)
     printf("wasm_joystick event=%s\n", port_plus_event);
   /*
   from javascript
-    // port, o == oben, r == rechts, ..., f == feuer
+    // port, o == up, r == right, ..., f == fire
     //states = '1', '1o', '1or', '1r', '1ur', '1u', '1ul', '1l', '1ol' 
-    //states mit feuer = '1f', '1of', '1orf', '1rf', '1urf', ...
+    //states with fire = '1f', '1of', '1orf', '1rf', '1urf', ...
   */
 /*
 outgoing
@@ -1575,6 +1575,7 @@ static std::string rom_classify_json;
 extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
 {
   const char *title = "Unknown ROM";
+  const char *rom_type = "";
   std::string version = "";
 
   try
@@ -1604,6 +1605,7 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
     switch(file.type())
     {
       case FILETYPE_BASIC_ROM:
+        rom_type = "basic_rom";
         if(RomFile::isPascualBasicRomBuffer(data, size))
         {
           title = "Pascual ROM";
@@ -1617,6 +1619,7 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
         break;
 
       case FILETYPE_KERNAL_ROM:
+        rom_type = "kernal_rom";
         //like C64::hasMega65Rom/mega65KernalRev on mem.rom[0xE4B9]/[0xE4BC]
         if(size > 0x04BA && data[0x04B9] == 'O' && data[0x04BA] == 'R')
         {
@@ -1631,6 +1634,7 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
         break;
 
       case FILETYPE_CHAR_ROM:
+        rom_type = "char_rom";
         //like C64::hasMega65Rom(ROM_TYPE_CHAR)
         if(traits.vendor == ROM_VENDOR_MEGA65)
         {
@@ -1639,6 +1643,7 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
         break;
 
       case FILETYPE_VC1541_ROM:
+        rom_type = "vc1541_rom";
         if(contains("PASCUAL DOS"))
         {
           title = "Pascual ROM";
@@ -1653,6 +1658,7 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
   catch(...)
   {
     title = "Unknown ROM";
+    rom_type = "";
     version = "";
   }
 
@@ -1660,6 +1666,8 @@ extern "C" const char* wasm_rom_classify(u8 *blob, u32 len)
   append_json_string(rom_classify_json, title);
   rom_classify_json += ",\"version\":";
   append_json_string(rom_classify_json, version.c_str());
+  rom_classify_json += ",\"type\":";
+  append_json_string(rom_classify_json, rom_type);
   rom_classify_json += "}";
   return rom_classify_json.c_str();
 }
@@ -1829,8 +1837,8 @@ vframes=0; //wegen -1
       unsigned vc64_speed_boost_param=(unsigned)(speed_boost*100);
       printf("host_refresh_rate=%d, boost=%d, speed_boost=%lf, vc64_speed_param=%d\n",host_refresh_rate, boost, speed_boost, vc64_speed_boost_param);
       
-      //wenn vsync==true diese option im draw_one_frame setzen, da wo permantent die 
-      //fps überwacht werden. Anstelle an dieser position.
+      //if vsync==true set this option in draw_one_frame, where the fps are 
+      //monitored permanently, instead of at this position.
       wrapper->emu->set(OPT_C64_SPEED_BOOST,vc64_speed_boost_param );
       
       EM_ASM({$("#host_fps").html(`${$0} Hz`)},

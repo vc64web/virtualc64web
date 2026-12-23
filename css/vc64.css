@@ -949,8 +949,8 @@ margin-right: 0.15em;
 #mastervolume,#drive_loudness {
     display: grid;
     grid-template-columns: 1fr;
-    align-items: center; /* Vertikale Zentrierung */
-    margin: 10px 0; /* Abstand um das Grid */
+    align-items: center; /* vertical centering */
+    margin: 10px 0; /* spacing around the grid */
 }
 #volumetext , #drive_loudness_text
 {

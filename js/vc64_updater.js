@@ -131,7 +131,7 @@ function register_updater()
             </div>
             `;
 
-            //2. diese vergleichen mit der des Service workers
+            //2. compare it with the one of the service worker
             $("#div_toast").hide();
             sw_version=evt.data;
             if(sw_version.cache_name != current_version)

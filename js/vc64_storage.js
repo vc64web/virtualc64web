@@ -97,11 +97,11 @@ function initDB() {
 
 
 async function save_snapshot(the_name, the_data) {
-  //beim laden in die drop zone den Titel merken
-  //dann beim take snapshot, den titel automatisch mitgeben
-  //im Snapshotbrowser jeden titel als eigene row darstellen
-  //erste row autosnapshot, danach kommen die Titel
-  //extra user snapshot ist dann unnötig
+  //remember the title when loading into the drop zone
+  //then pass the title along automatically on take snapshot
+  //show each title as its own row in the snapshot browser
+  //first row is the autosnapshot, followed by the titles
+  //an extra user snapshot is then unnecessary
   let the_snapshot = {
     title: the_name,
     data: the_data //,

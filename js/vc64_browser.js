@@ -1161,7 +1161,7 @@ var collectors = {
                 }
             }
 
-            //hier die positiven werte abspeichern z.b. in 
+            //store the positive values here, e.g. in 
             save_setting('likes', JSON.stringify(this.like_values));
             return this.like_values[id];
         }

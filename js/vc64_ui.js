@@ -1,6 +1,7 @@
 const default_app_title="c64 - start screen";
 let global_apptitle=default_app_title;
 let call_param_openROMS=false;
+let call_param_roms_zip_url=null;
 let call_param_2ndSID=null;
 let call_param_navbar=null;
 let call_param_wide=null;
@@ -162,6 +163,7 @@ function get_parameter_link()
         parameter_link = call_obj.url;
         
         call_param_openROMS=call_obj.openROMS === undefined ? null : call_obj.openROMS;
+        call_param_roms_zip_url=call_obj.roms_zip_url === undefined ? null : call_obj.roms_zip_url;
         call_param_dialog_on_missing_roms = call_obj.dialog_on_missing_roms === undefined ? null : call_obj.dialog_on_missing_roms;
         call_param_dialog_on_disk = call_obj.dialog_on_disk === undefined ? null : call_obj.dialog_on_disk;
         call_param_2ndSID = call_obj._2ndSID === undefined ? null : "enabled at $"+call_obj._2ndSID;
@@ -237,7 +239,11 @@ function get_parameter_link()
                 }
                 else
                 { // it must be a setting
-                    if(token.match(/openROMS=(true|mega65)$/i))
+                    if(token.match(/^roms_zip_url=./i))
+                    {
+                        call_param_roms_zip_url=token.replace(/^roms_zip_url=/i,"");
+                    }
+                    else if(token.match(/openROMS=(true|mega65)$/i))
                     {
                         call_param_openROMS=true;
                     }
@@ -451,6 +457,10 @@ function message_handler_queue_worker(msg, data1, data2)
             if(await load_roms(true) == false)
             {
                 get_parameter_link(); //just make sure the parameters are set
+                if(call_param_roms_zip_url != null && await install_roms_from_zip_url(call_param_roms_zip_url))
+                {
+                    return;
+                }
                 if(call_param_openROMS)
                 {
                     await fetchOpenROMS(open_roms_choice());
@@ -699,6 +709,20 @@ async function install_roms_from_zip(zip_name, zip_bytes)
         console.error('Could not install system ROMs from ZIP archive', error);
         alert(`Could not load the ZIP file: ${error.message || error}`);
     }
+}
+
+//returns true when all required roms are there afterwards
+async function install_roms_from_zip_url(url)
+{
+    try{
+        const response = await fetch(url);
+        if(!response.ok) throw new Error(response.status);
+        await install_roms_from_zip(url.split('/').pop(), new Uint8Array(await response.arrayBuffer()));
+    } catch(error) {
+        console.error('Could not fetch system ROM ZIP file '+url, error);
+        alert(`Could not load the ZIP file: ${error.message || error}`);
+    }
+    return ['basic_rom','kernal_rom','char_rom'].every(type => local_storage_get(type) != null);
 }
 
 function display_rom_id(rom_id)
